@@ -1,3 +1,8 @@
+## Otzaria fork
+
+* Based on upstream `deb93f0` plus olutter/bidi#21. Fork-only differences:
+  the repository URL, tag-only pub.dev publishing and extra CI benchmark runs.
+
 ## Unreleased
 
 ### API and compatibility
