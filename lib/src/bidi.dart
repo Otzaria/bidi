@@ -23,14 +23,19 @@ class BidiString {
     // Iterate Unicode scalar values, never individual UTF-16 surrogate
     // halves. Reordering the halves separately corrupts supplementary text.
     var next = <int>[];
-
     var asciiOnly = true;
     for (final char in text.runes) {
       if (char > 0x7F) {
         asciiOnly = false;
       }
-      final type = getCharacterType(char);
-      if (type == CharacterType.separator) {
+      // ASCII paragraph separators are exactly LF, CR and U+001C..U+001E.
+      // The scanner only needs the separator classification, not the full
+      // Unicode bidi type. Avoid a map lookup for each ASCII character in
+      // large mixed Hebrew/English text and ASCII-only paragraphs.
+      final isSeparator = char < 0x80
+          ? char == 0x0A || char == 0x0D || (char >= 0x1C && char <= 0x1E)
+          : getCharacterType(char) == CharacterType.separator;
+      if (isSeparator) {
         final paragraph = asciiOnly
             ? Paragraph._ascii(next, char)
             : Paragraph._(next, char, combiningMarkOrder);
@@ -139,10 +144,3 @@ String logicalToVisual2(
 List<Paragraph> splitStringToParagraphs(String logicalString) {
   return BidiString.fromLogical(logicalString).paragraphs;
 }
-
-// // ASCII has five paragraph separators; other scalars retain the Unicode lookup.
-// bool _isParagraphSeparator(int character) => character < 0x80
-//     ? character == 0x0A ||
-//         character == 0x0D ||
-//         (character >= 0x1C && character <= 0x1E)
-//     : getCharacterType(character) == CharacterType.separator;
